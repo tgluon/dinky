@@ -19,9 +19,10 @@
 
 package org.dinky.connector.flink.sink.sandbox;
 
+import org.dinky.utils.SinkFunctionProviderUtils;
+
 import org.apache.flink.table.connector.ChangelogMode;
 import org.apache.flink.table.connector.sink.DynamicTableSink;
-import org.apache.flink.table.connector.sink.SinkFunctionProvider;
 import org.apache.flink.table.types.logical.RowType;
 
 import java.io.Serializable;
@@ -72,7 +73,7 @@ public class SandboxDynamicTableSink implements DynamicTableSink, Serializable {
 
     @Override
     public SinkRuntimeProvider getSinkRuntimeProvider(Context context) {
-        return SinkFunctionProvider.of(
+        return SinkFunctionProviderUtils.of(
                 new SandboxSinkFunction(host, port, boxId, table, rowType, maxRowNum, autoCancel, useChangeLog, token),
                 1);
     }

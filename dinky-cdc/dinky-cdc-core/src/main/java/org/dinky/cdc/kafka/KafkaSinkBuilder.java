@@ -123,8 +123,10 @@ public class KafkaSinkBuilder extends AbstractSinkBuilder implements Serializabl
                 .setTransactionalIdPrefix(
                         config.getSink().get("transactional.id.prefix") == null
                                 ? ""
-                                : config.getSink().get("transactional.id.prefix"))
-                .setDeliverGuarantee(DeliveryGuarantee.valueOf(
+                                : config.getSink().get("transactional.id.prefix"));
+        KafkaSinkBuilderUtils.setDeliveryGuarantee(
+                kafkaSinkBuilder,
+                DeliveryGuarantee.valueOf(
                         config.getSink().get("delivery.guarantee") == null
                                 ? "NONE"
                                 : config.getSink().get("delivery.guarantee")));
@@ -191,11 +193,13 @@ public class KafkaSinkBuilder extends AbstractSinkBuilder implements Serializabl
                             .setTransactionalIdPrefix(
                                     config.getSink().get("transactional.id.prefix") == null
                                             ? ""
-                                            : config.getSink().get("transactional.id.prefix"))
-                            .setDeliverGuarantee(DeliveryGuarantee.valueOf(
-                                    config.getSink().get("delivery.guarantee") == null
-                                            ? "NONE"
-                                            : config.getSink().get("delivery.guarantee")));
+                                            : config.getSink().get("transactional.id.prefix"));
+            KafkaSinkBuilderUtils.setDeliveryGuarantee(
+                    kafkaSinkBuilder,
+                    DeliveryGuarantee.valueOf(
+                            config.getSink().get("delivery.guarantee") == null
+                                    ? "NONE"
+                                    : config.getSink().get("delivery.guarantee")));
             if (!kafkaProducerConfig.isEmpty()) {
                 kafkaSinkBuilder.setKafkaProducerConfig(kafkaProducerConfig);
             }

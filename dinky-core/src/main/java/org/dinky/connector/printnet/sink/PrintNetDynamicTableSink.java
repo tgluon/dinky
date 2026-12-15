@@ -19,12 +19,13 @@
 
 package org.dinky.connector.printnet.sink;
 
+import org.dinky.utils.SinkFunctionProviderUtils;
+
 import org.apache.flink.api.common.serialization.SerializationSchema;
 import org.apache.flink.table.catalog.ObjectIdentifier;
 import org.apache.flink.table.connector.ChangelogMode;
 import org.apache.flink.table.connector.format.EncodingFormat;
 import org.apache.flink.table.connector.sink.DynamicTableSink;
-import org.apache.flink.table.connector.sink.SinkFunctionProvider;
 import org.apache.flink.table.connector.sink.abilities.SupportsPartitioning;
 import org.apache.flink.table.data.RowData;
 import org.apache.flink.table.types.DataType;
@@ -83,7 +84,7 @@ public class PrintNetDynamicTableSink implements DynamicTableSink, SupportsParti
             printIdentifier += key + "=" + value;
         });
 
-        return SinkFunctionProvider.of(
+        return SinkFunctionProviderUtils.of(
                 new PrintNetSinkFunction(hostname, port, serializer, converter, printIdentifier));
     }
 

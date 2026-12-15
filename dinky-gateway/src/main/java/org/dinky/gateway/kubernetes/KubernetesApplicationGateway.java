@@ -115,9 +115,9 @@ public class KubernetesApplicationGateway extends KubernetesGateway {
                 long ingressStart = SystemClock.now();
                 DinkyKubernetesIngress ingress = new DinkyKubernetesIngress(k8sClientHelper);
                 ingress.configureIngress(
-                        k8sClientHelper.getConfiguration().getString(KubernetesConfigOptions.CLUSTER_ID),
+                        k8sClientHelper.getConfiguration().get(KubernetesConfigOptions.CLUSTER_ID),
                         ingressDomain,
-                        k8sClientHelper.getConfiguration().getString(KubernetesConfigOptions.NAMESPACE));
+                        k8sClientHelper.getConfiguration().get(KubernetesConfigOptions.NAMESPACE));
                 log.info("Create dinky ingress service success, cost time:{} ms", SystemClock.now() - ingressStart);
                 kubernetesResult = waitForJmAndJobStartByIngress(kubernetesClient, deployment, clusterClient);
             } else {
@@ -232,7 +232,7 @@ public class KubernetesApplicationGateway extends KubernetesGateway {
                     JobStatusMessage job = jobList.stream().findFirst().get();
                     JobStatus jobStatus = client.getJobStatus(job.getJobId()).get();
                     // To create a cluster ID, you need to combine the cluster ID with the jobID to ensure uniqueness
-                    String cid = configuration.getString(KubernetesConfigOptions.CLUSTER_ID)
+                    String cid = configuration.get(KubernetesConfigOptions.CLUSTER_ID)
                             + job.getJobId().toHexString();
                     logger.info("Success get job status:{}", jobStatus);
                     return result.setWebURL(client.getWebInterfaceURL())
@@ -288,7 +288,7 @@ public class KubernetesApplicationGateway extends KubernetesGateway {
                     JobOverviewInfo jobOverviewInfo =
                             jobDetails.getJobs().stream().findFirst().get();
                     // To create a cluster ID, you need to combine the cluster ID with the jobID to ensure uniqueness
-                    String cid = configuration.getString(KubernetesConfigOptions.CLUSTER_ID) + jobOverviewInfo.getJid();
+                    String cid = configuration.get(KubernetesConfigOptions.CLUSTER_ID) + jobOverviewInfo.getJid();
                     logger.info("Success get job status: {}", jobOverviewInfo.getState());
 
                     return result.setJids(Collections.singletonList(jobOverviewInfo.getJid()))

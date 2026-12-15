@@ -25,7 +25,7 @@ import org.dinky.executor.CustomTableEnvironment;
 
 import org.apache.flink.api.common.Plan;
 import org.apache.flink.api.dag.Pipeline;
-import org.apache.flink.client.PlanTranslator;
+import org.apache.flink.client.FlinkPipelineTranslationUtil;
 import org.apache.flink.configuration.Configuration;
 import org.apache.flink.configuration.DeploymentOptions;
 import org.apache.flink.core.execution.JobClient;
@@ -38,6 +38,7 @@ import org.apache.flink.streaming.api.graph.StreamGraph;
 import org.apache.flink.util.ExceptionUtils;
 import org.apache.flink.util.FlinkException;
 
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -121,11 +122,27 @@ public enum FlinkStreamEnvironmentUtil {
         if (pipeline instanceof StreamGraph) {
             return ((StreamGraph) pipeline).getStreamingPlanAsJSON();
         } else if (pipeline instanceof Plan) {
-            ;
-            PlanTranslator planTranslator = new PlanTranslator();
-            return planTranslator.translateToJSONExecutionPlan(pipeline);
+            return translateToJSONExecutionPlan(pipeline);
         } else {
             throw new IllegalArgumentException("Unknown pipeline type: " + pipeline);
+        }
+    }
+
+    private static String translateToJSONExecutionPlan(Pipeline pipeline) {
+        try {
+            Method method = FlinkPipelineTranslationUtil.class.getMethod(
+                    "translateToJSONExecutionPlan", ClassLoader.class, Pipeline.class);
+            return (String) method.invoke(null, Thread.currentThread().getContextClassLoader(), pipeline);
+        } catch (NoSuchMethodException e) {
+            try {
+                Method method =
+                        FlinkPipelineTranslationUtil.class.getMethod("translateToJSONExecutionPlan", Pipeline.class);
+                return (String) method.invoke(null, pipeline);
+            } catch (ReflectiveOperationException ex) {
+                throw new RuntimeException("Failed to translate pipeline to JSON execution plan", ex);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Failed to translate pipeline to JSON execution plan", e);
         }
     }
 
@@ -133,10 +150,12 @@ public enum FlinkStreamEnvironmentUtil {
         if (pipeline instanceof StreamGraph) {
             return ((StreamGraph) pipeline).getJobGraph();
         } else if (pipeline instanceof Plan) {
-            ;
-            Plan plan = ((Plan) pipeline);
-            PlanTranslator planTranslator = new PlanTranslator();
-            return planTranslator.translateToJobGraph(pipeline, configuration, plan.getDefaultParallelism());
+            Plan plan = (Plan) pipeline;
+            return FlinkPipelineTranslationUtil.getJobGraphUnderUserClassLoader(
+                    Thread.currentThread().getContextClassLoader(),
+                    pipeline,
+                    configuration,
+                    plan.getDefaultParallelism());
         } else {
             throw new IllegalArgumentException("Unknown pipeline type: " + pipeline);
         }

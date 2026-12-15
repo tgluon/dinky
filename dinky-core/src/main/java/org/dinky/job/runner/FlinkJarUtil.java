@@ -34,6 +34,7 @@ import org.dinky.trans.parse.ExecuteJarParseStrategy;
 import org.dinky.trans.parse.SetSqlParseStrategy;
 import org.dinky.utils.DinkyClassLoaderUtil;
 import org.dinky.utils.FlinkStreamEnvironmentUtil;
+import org.dinky.utils.JobPlanInfoUtils;
 import org.dinky.utils.JsonUtils;
 import org.dinky.utils.SqlUtil;
 
@@ -58,7 +59,7 @@ public class FlinkJarUtil {
             Configuration configuration =
                     Configuration.fromMap(jobManager.getExecutorConfig().getConfig());
             JobGraph jobGraph = FlinkStreamEnvironmentUtil.getJobGraph(pipeline, configuration);
-            return JsonUtils.parseObject(JsonPlanGenerator.generatePlan(jobGraph));
+            return JsonUtils.parseObject(JobPlanInfoUtils.toJson(JsonPlanGenerator.generatePlan(jobGraph)));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

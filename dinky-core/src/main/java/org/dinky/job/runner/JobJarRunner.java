@@ -43,6 +43,7 @@ import org.dinky.trans.parse.SetSqlParseStrategy;
 import org.dinky.utils.DinkyClassLoaderUtil;
 import org.dinky.utils.FlinkStreamEnvironmentUtil;
 import org.dinky.utils.LogUtil;
+import org.dinky.utils.SavepointOptionUtils;
 import org.dinky.utils.SqlUtil;
 import org.dinky.utils.URLUtils;
 
@@ -52,7 +53,6 @@ import org.apache.flink.configuration.Configuration;
 import org.apache.flink.configuration.PipelineOptions;
 import org.apache.flink.core.execution.JobClient;
 import org.apache.flink.runtime.jobgraph.JobGraph;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
 import org.apache.flink.streaming.api.graph.StreamGraph;
 
 import java.io.File;
@@ -172,12 +172,10 @@ public class JobJarRunner extends AbstractJobRunner {
         if (pipeline instanceof StreamGraph) {
             String savePointPath = jobManager.getConfig().getSavePointPath();
             Map<String, String> configJson = jobManager.getConfig().getConfigJson();
+            String configSavepointPath = SavepointOptionUtils.getSavepointPath(configJson);
             if (Asserts.isNotNullString(savePointPath)
-                    || (Asserts.isNotNull(configJson)
-                            && Asserts.isNotNullString(configJson.get(SavepointConfigOptions.SAVEPOINT_PATH.key())))) {
-                String effectivePath = Asserts.isNotNullString(savePointPath)
-                        ? savePointPath
-                        : configJson.get(SavepointConfigOptions.SAVEPOINT_PATH.key());
+                    || (Asserts.isNotNull(configJson) && Asserts.isNotNullString(configSavepointPath))) {
+                String effectivePath = Asserts.isNotNullString(savePointPath) ? savePointPath : configSavepointPath;
                 JarSubmitParam submitParam = JarSubmitParam.getInfo(jobStatement.getStatement());
                 boolean allowNonRestored = submitParam.getAllowNonRestoredState();
                 log.info(
@@ -187,8 +185,8 @@ public class JobJarRunner extends AbstractJobRunner {
                 // 设置到 getRootConfiguration()，executeAsync 会以它为基础创建拷贝
                 Configuration rootConfiguration =
                         executor.getCustomTableEnvironment().getRootConfiguration();
-                rootConfiguration.set(SavepointConfigOptions.SAVEPOINT_PATH, effectivePath);
-                rootConfiguration.set(SavepointConfigOptions.SAVEPOINT_IGNORE_UNCLAIMED_STATE, allowNonRestored);
+                SavepointOptionUtils.setSavepointPath(rootConfiguration, effectivePath);
+                SavepointOptionUtils.setSavepointIgnoreUnclaimedState(rootConfiguration, allowNonRestored);
             }
         }
         return pipeline;

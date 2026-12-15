@@ -243,6 +243,7 @@ version_map["1.17"]="1.17.2"
 version_map["1.18"]="1.18.1"
 version_map["1.19"]="1.19.1"
 version_map["1.20"]="1.20.0"
+version_map["2.2"]="2.2.2"
 
 FLINK_VERSION_SCAN=$(ls -n "${EXTENDS_HOME}" | grep '^d' | grep flink | awk -F 'flink' '{print $2}')
 if [ -z "${FLINK_VERSION_SCAN}" ]; then

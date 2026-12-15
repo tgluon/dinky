@@ -100,7 +100,6 @@ public class HttpFileSystem extends FileSystem {
         return false;
     }
 
-    @Override
     public FileSystemKind getKind() {
         return null;
     }

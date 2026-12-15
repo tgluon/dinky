@@ -23,7 +23,6 @@ import org.dinky.data.model.CheckPointReadTable;
 
 import org.apache.flink.api.common.typeutils.TypeSerializer;
 import org.apache.flink.api.common.typeutils.TypeSerializerSnapshot;
-import org.apache.flink.api.java.ExecutionEnvironment;
 import org.apache.flink.core.fs.FSDataInputStream;
 import org.apache.flink.core.memory.DataInputView;
 import org.apache.flink.core.memory.DataInputViewStreamWrapper;
@@ -38,9 +37,7 @@ import org.apache.flink.runtime.state.PartitionableListState;
 import org.apache.flink.runtime.state.RegisteredOperatorStateBackendMetaInfo;
 import org.apache.flink.runtime.state.hashmap.HashMapStateBackend;
 import org.apache.flink.runtime.state.metainfo.StateMetaInfoSnapshot;
-import org.apache.flink.state.api.ExistingSavepoint;
-import org.apache.flink.state.api.Savepoint;
-import org.apache.flink.state.api.runtime.metadata.SavepointMetadata;
+import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -56,10 +53,7 @@ public class CheckpointRead implements CheckpointReadInterface {
         ClassLoader restoreClassLoader = Thread.currentThread().getContextClassLoader();
         Map<String, Map<String, CheckPointReadTable>> result = new LinkedHashMap<>();
         try {
-            ExistingSavepoint savepoint =
-                    Savepoint.load(ExecutionEnvironment.getExecutionEnvironment(), path, new HashMapStateBackend());
-            List<OperatorState> operatorStateList =
-                    ((SavepointMetadata) ReflectUtil.getFieldValue(savepoint, "metadata")).getExistingOperators();
+            List<OperatorState> operatorStateList = loadOperatorStates(path);
             OperatorState existingOperator = operatorStateList.stream()
                     .filter(operatorState -> operatorState
                             .getOperatorID()
@@ -78,6 +72,52 @@ public class CheckpointRead implements CheckpointReadInterface {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<OperatorState> loadOperatorStates(String path) throws Exception {
+        try {
+            Class<?> savepointWriterClass = Class.forName("org.apache.flink.state.api.SavepointWriter");
+            Object environment = StreamExecutionEnvironment.getExecutionEnvironment();
+            Object savepointWriter;
+            try {
+                savepointWriter = savepointWriterClass
+                        .getMethod("fromExistingSavepoint", StreamExecutionEnvironment.class, String.class)
+                        .invoke(null, environment, path);
+            } catch (NoSuchMethodException e) {
+                try {
+                    Class<?> stateBackendClass = Class.forName("org.apache.flink.runtime.state.StateBackend");
+                    savepointWriter = savepointWriterClass
+                            .getMethod(
+                                    "fromExistingSavepoint",
+                                    StreamExecutionEnvironment.class,
+                                    String.class,
+                                    stateBackendClass)
+                            .invoke(null, environment, path, new HashMapStateBackend());
+                } catch (NoSuchMethodException ex) {
+                    savepointWriter = savepointWriterClass
+                            .getMethod("fromExistingSavepoint", String.class)
+                            .invoke(null, path);
+                }
+            }
+            Object metadata = ReflectUtil.getFieldValue(savepointWriter, "metadata");
+            return (List<OperatorState>)
+                    metadata.getClass().getMethod("getExistingOperators").invoke(metadata);
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            // Fall back to the legacy state processor API for older Flink versions.
+        }
+
+        Class<?> environmentClass = Class.forName("org.apache.flink.api.java.ExecutionEnvironment");
+        Object environment =
+                environmentClass.getMethod("getExecutionEnvironment").invoke(null);
+        Class<?> savepointClass = Class.forName("org.apache.flink.state.api.Savepoint");
+        Class<?> stateBackendClass = Class.forName("org.apache.flink.runtime.state.StateBackend");
+        Object savepoint = savepointClass
+                .getMethod("load", environmentClass, String.class, stateBackendClass)
+                .invoke(null, environment, path, new HashMapStateBackend());
+        Object metadata = ReflectUtil.getFieldValue(savepoint, "metadata");
+        return (List<OperatorState>)
+                metadata.getClass().getMethod("getExistingOperators").invoke(metadata);
     }
 
     private static Map<String, CheckPointReadTable> readState(

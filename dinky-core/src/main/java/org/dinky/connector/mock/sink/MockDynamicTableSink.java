@@ -19,9 +19,10 @@
 
 package org.dinky.connector.mock.sink;
 
+import org.dinky.utils.SinkFunctionProviderUtils;
+
 import org.apache.flink.table.connector.ChangelogMode;
 import org.apache.flink.table.connector.sink.DynamicTableSink;
-import org.apache.flink.table.connector.sink.SinkFunctionProvider;
 import org.apache.flink.table.types.logical.RowType;
 
 public class MockDynamicTableSink implements DynamicTableSink {
@@ -41,7 +42,7 @@ public class MockDynamicTableSink implements DynamicTableSink {
 
     @Override
     public SinkRuntimeProvider getSinkRuntimeProvider(Context context) {
-        return SinkFunctionProvider.of(new MockSinkFunction(tableName, rowType));
+        return SinkFunctionProviderUtils.of(new MockSinkFunction(tableName, rowType));
     }
 
     @Override

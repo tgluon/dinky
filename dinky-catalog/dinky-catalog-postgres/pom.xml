@@ -48,6 +48,7 @@
                 <module>dinky-catalog-postgres-1.18</module>
                 <module>dinky-catalog-postgres-1.19</module>
                 <module>dinky-catalog-postgres-1.20</module>
+                <module>dinky-catalog-postgres-2.2</module>
             </modules>
         </profile>
     </profiles>

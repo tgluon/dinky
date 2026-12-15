@@ -21,8 +21,6 @@ package org.dinky.data.model;
 
 import org.dinky.parser.SqlSegment;
 
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +45,7 @@ public class JarSubmitParam {
     private String args;
     private String parallelism;
     private String savepointPath;
-    private Boolean allowNonRestoredState = SavepointConfigOptions.SAVEPOINT_IGNORE_UNCLAIMED_STATE.defaultValue();
+    private Boolean allowNonRestoredState = false;
 
     public static JarSubmitParam build(String statement) {
         JarSubmitParam submitParam = getInfo(statement);

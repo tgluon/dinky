@@ -60,15 +60,15 @@ import org.dinky.trans.Operations;
 import org.dinky.trans.parse.AddFileSqlParseStrategy;
 import org.dinky.trans.parse.AddJarSqlParseStrategy;
 import org.dinky.utils.DinkyClassLoaderUtil;
+import org.dinky.utils.JobPlanInfoUtils;
 import org.dinky.utils.LogUtil;
+import org.dinky.utils.SavepointOptionUtils;
 import org.dinky.utils.SqlUtil;
 import org.dinky.utils.URLUtils;
 
 import org.apache.flink.configuration.CoreOptions;
 import org.apache.flink.configuration.DeploymentOptions;
 import org.apache.flink.configuration.PipelineOptions;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
-import org.apache.flink.streaming.api.environment.ExecutionCheckpointingOptions;
 import org.apache.flink.table.api.TableResult;
 import org.apache.flink.yarn.configuration.YarnConfigOptions;
 
@@ -386,7 +386,7 @@ public class JobManager {
     }
 
     public String getJobPlanJson(String statement) {
-        return Explainer.build(this).getJobPlanInfo(statement).getJsonPlan();
+        return JobPlanInfoUtils.getJsonPlan(Explainer.build(this).getJobPlanInfo(statement));
     }
 
     public boolean cancelNormal(String jobId) {
@@ -432,14 +432,10 @@ public class JobManager {
             sb.append("set " + CoreOptions.DEFAULT_PARALLELISM.key() + " = " + config.getParallelism() + ";\r\n");
         }
         if (Asserts.isNotNull(config.getCheckpoint())) {
-            sb.append("set "
-                    + ExecutionCheckpointingOptions.CHECKPOINTING_INTERVAL.key()
-                    + " = "
-                    + config.getCheckpoint()
-                    + ";\r\n");
+            sb.append("set " + "execution.checkpointing.interval" + " = " + config.getCheckpoint() + ";\r\n");
         }
         if (Asserts.isNotNullString(config.getSavePointPath())) {
-            sb.append("set " + SavepointConfigOptions.SAVEPOINT_PATH + " = " + config.getSavePointPath() + ";\r\n");
+            sb.append("set " + SavepointOptionUtils.SAVEPOINT_PATH_KEY + " = " + config.getSavePointPath() + ";\r\n");
         }
         if (Asserts.isNotNull(config.getGatewayConfig())
                 && Asserts.isNotNull(config.getGatewayConfig().getFlinkConfig().getConfiguration())) {

@@ -47,6 +47,7 @@ import org.dinky.trans.parse.AddJarSqlParseStrategy;
 import org.dinky.trans.parse.ExecuteJarParseStrategy;
 import org.dinky.url.RsURLStreamHandlerFactory;
 import org.dinky.utils.FlinkStreamEnvironmentUtil;
+import org.dinky.utils.SavepointOptionUtils;
 import org.dinky.utils.SqlUtil;
 import org.dinky.utils.ZipUtils;
 
@@ -59,7 +60,6 @@ import org.apache.flink.configuration.PipelineOptions;
 import org.apache.flink.configuration.ReadableConfig;
 import org.apache.flink.core.execution.JobClient;
 import org.apache.flink.python.PythonOptions;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
 import org.apache.flink.runtime.jobgraph.SavepointRestoreSettings;
 import org.apache.flink.streaming.api.graph.StreamGraph;
 
@@ -272,8 +272,7 @@ public class Submitter {
                     String savePointPath = executor.getExecutorConfig().getSavePointPath();
                     if (Asserts.isNotNullString(savePointPath)) {
                         streamGraph.setSavepointRestoreSettings(SavepointRestoreSettings.forPath(
-                                savePointPath,
-                                configuration.get(SavepointConfigOptions.SAVEPOINT_IGNORE_UNCLAIMED_STATE)));
+                                savePointPath, SavepointOptionUtils.getSavepointIgnoreUnclaimedState(configuration)));
                     }
                 } else if (pipeline instanceof Plan) {
                     // batch job

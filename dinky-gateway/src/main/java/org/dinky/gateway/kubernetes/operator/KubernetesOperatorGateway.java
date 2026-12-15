@@ -34,6 +34,7 @@ import org.dinky.gateway.kubernetes.operator.api.IngressSpec;
 import org.dinky.gateway.kubernetes.operator.api.JobSpec;
 import org.dinky.gateway.result.SavePointResult;
 import org.dinky.gateway.result.TestResult;
+import org.dinky.utils.SavepointOptionUtils;
 
 import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -43,7 +44,6 @@ import org.apache.flink.configuration.HighAvailabilityOptions;
 import org.apache.flink.configuration.JobManagerOptions;
 import org.apache.flink.configuration.TaskManagerOptions;
 import org.apache.flink.kubernetes.configuration.KubernetesConfigOptions;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
 
 import java.util.HashMap;
 import java.util.List;
@@ -147,7 +147,7 @@ public abstract class KubernetesOperatorGateway extends KubernetesGateway {
         // config.getFlinkConfig().getSavePoint() always is null
         // flinkDeployment spec.flinkConfiguration => subJob flinkConfig > kubernetes Config
         // note: flink operator can't read job some config. ex: savepoint & kubernetes.operator config
-        String savePointPath = configuration.get(SavepointConfigOptions.SAVEPOINT_PATH);
+        String savePointPath = SavepointOptionUtils.getSavepointPath(configuration);
         logger.info("savePointPath: {}", savePointPath);
 
         // flink operator upgradeMode specifies savepointPath recovery and needs to be matched

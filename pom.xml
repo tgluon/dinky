@@ -463,6 +463,11 @@
             </dependency>
             <dependency>
                 <groupId>org.dinky</groupId>
+                <artifactId>dinky-client-2.2</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
                 <artifactId>dinky-catalog-mysql-1.14</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -494,6 +499,11 @@
             <dependency>
                 <groupId>org.dinky</groupId>
                 <artifactId>dinky-catalog-mysql-1.20</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
+                <artifactId>dinky-catalog-mysql-2.2</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
@@ -530,6 +540,11 @@
             <dependency>
                 <groupId>org.dinky</groupId>
                 <artifactId>dinky-catalog-postgres-1.20</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
+                <artifactId>dinky-catalog-postgres-2.2</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
@@ -707,6 +722,11 @@
             <dependency>
                 <groupId>org.dinky</groupId>
                 <artifactId>dinky-flink-1.20</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
+                <artifactId>dinky-flink-2.2</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -1175,6 +1195,13 @@
             <id>flink-1.20</id>
             <properties>
                 <dinky.flink.version>1.20</dinky.flink.version>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>flink-2.2</id>
+            <properties>
+                <dinky.flink.version>2.2</dinky.flink.version>
             </properties>
         </profile>
 

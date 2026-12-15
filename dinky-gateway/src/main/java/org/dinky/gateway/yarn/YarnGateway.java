@@ -45,7 +45,6 @@ import org.dinky.utils.ThreadUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.flink.client.deployment.ClusterRetrieveException;
 import org.apache.flink.client.program.ClusterClient;
-import org.apache.flink.configuration.ConfigConstants;
 import org.apache.flink.configuration.CoreOptions;
 import org.apache.flink.configuration.DeploymentOptions;
 import org.apache.flink.configuration.GlobalConfiguration;
@@ -147,7 +146,7 @@ public abstract class YarnGateway extends AbstractGateway {
 
         if (Asserts.isNotNullString(clusterConfig.getHadoopConfigPath())) {
             configuration.setString(
-                    ConfigConstants.PATH_HADOOP_CONFIG,
+                    "fs.hdfs.hadoopconf",
                     FileUtil.file(clusterConfig.getHadoopConfigPath()).getAbsolutePath());
         }
 

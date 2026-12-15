@@ -40,6 +40,7 @@ org.apache.flink.table.api.config.OptimizerConfigOptions
 org.apache.flink.table.api.config.ExecutionConfigOptions
 org.apache.flink.table.endpoint.hive.HiveServer2EndpointConfigOptions
 org.apache.flink.runtime.jobgraph.SavepointConfigOptions
+org.apache.flink.configuration.StateRecoveryOptions
 org.apache.flink.contrib.streaming.state.RocksDBConfigurableOptions
 org.apache.flink.contrib.streaming.state.RocksDBNativeMetricOptions
 org.dinky.constant.CustomerConfigureOptions
