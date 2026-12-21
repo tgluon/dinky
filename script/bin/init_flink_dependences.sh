@@ -100,8 +100,12 @@ cp -r ${full_flink_dir_tmp}/opt/flink-sql-client-*.jar ${EXTENDS_HOME}/flink${FL
 echo -e "${GREEN}Processing completed.${RESET}"
 
 echo -e "${GREEN}Process flink-cep-scala ...${RESET}"
-cp -r ${full_flink_dir_tmp}/opt/flink-cep-scala*.jar ${EXTENDS_HOME}/flink${FLINK_VERSION_SCAN}/
-echo -e "${GREEN}Processing completed.${RESET}"
+if compgen -G "${full_flink_dir_tmp}/opt/flink-cep-scala*.jar" > /dev/null; then
+    cp -r ${full_flink_dir_tmp}/opt/flink-cep-scala*.jar ${EXTENDS_HOME}/flink${FLINK_VERSION_SCAN}/
+    echo -e "${GREEN}Processing completed.${RESET}"
+else
+    echo -e "${YELLOW}No flink-cep-scala jar found in opt, skipped.${RESET}"
+fi
 
 echo -e "${GREEN}Process flink-queryable-state-runtime ...${RESET}"
 cp -r ${full_flink_dir_tmp}/opt/flink-queryable-state-runtime*.jar ${EXTENDS_HOME}/flink${FLINK_VERSION_SCAN}/

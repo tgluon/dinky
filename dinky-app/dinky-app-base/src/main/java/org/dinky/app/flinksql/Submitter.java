@@ -54,18 +54,20 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.flink.api.common.Plan;
 import org.apache.flink.api.dag.Pipeline;
+import org.apache.flink.configuration.ConfigOption;
+import org.apache.flink.configuration.ConfigOptions;
 import org.apache.flink.configuration.Configuration;
 import org.apache.flink.configuration.PipelineOptions;
 import org.apache.flink.configuration.ReadableConfig;
 import org.apache.flink.core.execution.JobClient;
 import org.apache.flink.python.PythonOptions;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
 import org.apache.flink.runtime.jobgraph.SavepointRestoreSettings;
 import org.apache.flink.streaming.api.graph.StreamGraph;
 
 import java.io.File;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URL;
@@ -273,7 +275,7 @@ public class Submitter {
                     if (Asserts.isNotNullString(savePointPath)) {
                         streamGraph.setSavepointRestoreSettings(SavepointRestoreSettings.forPath(
                                 savePointPath,
-                                configuration.get(SavepointConfigOptions.SAVEPOINT_IGNORE_UNCLAIMED_STATE)));
+                                configuration.get(resolveIgnoreUnclaimedStateOption())));
                     }
                 } else if (pipeline instanceof Plan) {
                     // batch job
@@ -303,6 +305,28 @@ public class Submitter {
             }
         }
         return jobClient;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ConfigOption<Boolean> resolveIgnoreUnclaimedStateOption() {
+        String[] optionClasses = {
+            "org.apache.flink.configuration.StateRecoveryOptions",
+            "org.apache.flink.runtime.jobgraph.SavepointConfigOptions"
+        };
+        for (String className : optionClasses) {
+            try {
+                Field field = Class.forName(className).getField("SAVEPOINT_IGNORE_UNCLAIMED_STATE");
+                Object option = field.get(null);
+                if (option instanceof ConfigOption) {
+                    return (ConfigOption<Boolean>) option;
+                }
+            } catch (Throwable ignored) {
+                // Try the next location.
+            }
+        }
+        return ConfigOptions.key("execution.savepoint.ignore-unclaimed-state")
+                .booleanType()
+                .defaultValue(true);
     }
 
     public static Optional<JobClient> executeJob(Executor executor, String statements) {

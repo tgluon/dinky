@@ -140,7 +140,6 @@ public class ResourceFileSystem extends FileSystem {
         return true;
     }
 
-    @Override
     public FileSystemKind getKind() {
         return FileSystemKind.OBJECT_STORE;
     }

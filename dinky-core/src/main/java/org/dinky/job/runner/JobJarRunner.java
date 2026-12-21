@@ -48,15 +48,17 @@ import org.dinky.utils.URLUtils;
 
 import org.apache.flink.api.common.Plan;
 import org.apache.flink.api.dag.Pipeline;
+import org.apache.flink.configuration.ConfigOption;
+import org.apache.flink.configuration.ConfigOptions;
 import org.apache.flink.configuration.Configuration;
 import org.apache.flink.configuration.PipelineOptions;
 import org.apache.flink.core.execution.JobClient;
 import org.apache.flink.runtime.jobgraph.JobGraph;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
 import org.apache.flink.runtime.jobgraph.SavepointRestoreSettings;
 import org.apache.flink.streaming.api.graph.StreamGraph;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.net.URL;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -178,19 +180,49 @@ public class JobJarRunner extends AbstractJobRunner {
     private Pipeline getPipeline(JobStatement jobStatement) {
         Pipeline pipeline = getJarStreamGraph(jobStatement.getStatement(), jobManager.getDinkyClassLoader());
         if (pipeline instanceof StreamGraph) {
+            ConfigOption<String> savepointPathOption = resolveSavepointOption(
+                    "SAVEPOINT_PATH",
+                    ConfigOptions.key("execution.savepoint.path")
+                            .stringType()
+                            .noDefaultValue());
+            ConfigOption<Boolean> ignoreUnclaimedStateOption = resolveSavepointOption(
+                    "SAVEPOINT_IGNORE_UNCLAIMED_STATE",
+                    ConfigOptions.key("execution.savepoint.ignore-unclaimed-state")
+                            .booleanType()
+                            .defaultValue(true));
             if (Asserts.isNotNullString(jobManager.getConfig().getSavePointPath())
                     || (Asserts.isNotNull(jobManager.getConfig().getConfigJson())
                             && Asserts.isNotNullString(jobManager
                                     .getConfig()
                                     .getConfigJson()
-                                    .get(SavepointConfigOptions.SAVEPOINT_PATH)))) {
+                                    .get(savepointPathOption)))) {
                 ((StreamGraph) pipeline)
                         .setSavepointRestoreSettings(SavepointRestoreSettings.forPath(
                                 jobManager.getConfig().getSavePointPath(),
-                                configuration.get(SavepointConfigOptions.SAVEPOINT_IGNORE_UNCLAIMED_STATE)));
+                                configuration.get(ignoreUnclaimedStateOption)));
             }
         }
         return pipeline;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> ConfigOption<T> resolveSavepointOption(String fieldName, ConfigOption<T> fallback) {
+        String[] optionClasses = {
+            "org.apache.flink.configuration.StateRecoveryOptions",
+            "org.apache.flink.runtime.jobgraph.SavepointConfigOptions"
+        };
+        for (String className : optionClasses) {
+            try {
+                Field field = Class.forName(className).getField(fieldName);
+                Object option = field.get(null);
+                if (option instanceof ConfigOption) {
+                    return (ConfigOption<T>) option;
+                }
+            } catch (Throwable ignored) {
+                // Try the next location.
+            }
+        }
+        return fallback;
     }
 
     private void submitNormal(JobStatement jobStatement) throws Exception {

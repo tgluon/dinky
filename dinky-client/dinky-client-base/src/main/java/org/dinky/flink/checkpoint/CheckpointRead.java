@@ -23,7 +23,6 @@ import org.dinky.data.model.CheckPointReadTable;
 
 import org.apache.flink.api.common.typeutils.TypeSerializer;
 import org.apache.flink.api.common.typeutils.TypeSerializerSnapshot;
-import org.apache.flink.api.java.ExecutionEnvironment;
 import org.apache.flink.core.fs.FSDataInputStream;
 import org.apache.flink.core.memory.DataInputView;
 import org.apache.flink.core.memory.DataInputViewStreamWrapper;
@@ -36,13 +35,12 @@ import org.apache.flink.runtime.state.OperatorBackendSerializationProxy;
 import org.apache.flink.runtime.state.OperatorStateHandle;
 import org.apache.flink.runtime.state.PartitionableListState;
 import org.apache.flink.runtime.state.RegisteredOperatorStateBackendMetaInfo;
+import org.apache.flink.runtime.state.StateBackend;
 import org.apache.flink.runtime.state.hashmap.HashMapStateBackend;
 import org.apache.flink.runtime.state.metainfo.StateMetaInfoSnapshot;
-import org.apache.flink.state.api.ExistingSavepoint;
-import org.apache.flink.state.api.Savepoint;
-import org.apache.flink.state.api.runtime.metadata.SavepointMetadata;
 
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,10 +54,7 @@ public class CheckpointRead implements CheckpointReadInterface {
         ClassLoader restoreClassLoader = Thread.currentThread().getContextClassLoader();
         Map<String, Map<String, CheckPointReadTable>> result = new LinkedHashMap<>();
         try {
-            ExistingSavepoint savepoint =
-                    Savepoint.load(ExecutionEnvironment.getExecutionEnvironment(), path, new HashMapStateBackend());
-            List<OperatorState> operatorStateList =
-                    ((SavepointMetadata) ReflectUtil.getFieldValue(savepoint, "metadata")).getExistingOperators();
+            List<OperatorState> operatorStateList = loadExistingOperators(path);
             OperatorState existingOperator = operatorStateList.stream()
                     .filter(operatorState -> operatorState
                             .getOperatorID()
@@ -78,6 +73,34 @@ public class CheckpointRead implements CheckpointReadInterface {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<OperatorState> loadExistingOperators(String path) throws Exception {
+        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+        try {
+            Class<?> savepointReaderClass = Class.forName("org.apache.flink.state.api.SavepointReader", false, classLoader);
+            Class<?> streamEnvClass =
+                    Class.forName("org.apache.flink.streaming.api.environment.StreamExecutionEnvironment", false, classLoader);
+            Object streamEnv = streamEnvClass.getMethod("getExecutionEnvironment").invoke(null);
+            try {
+                Method read = savepointReaderClass.getMethod("read", streamEnvClass, String.class, StateBackend.class);
+                Object savepointReader = read.invoke(null, streamEnv, path, new HashMapStateBackend());
+                Object metadata = ReflectUtil.getFieldValue(savepointReader, "metadata");
+                return (List<OperatorState>) ReflectUtil.invoke(metadata, "getExistingOperators");
+            } catch (NoSuchMethodException ignored) {
+                // Fall back to the legacy Savepoint API below.
+            }
+        } catch (ClassNotFoundException ignored) {
+            // Fall back to the legacy Savepoint API below.
+        }
+        Class<?> executionEnvClass = Class.forName("org.apache.flink.api.java.ExecutionEnvironment", false, classLoader);
+        Object executionEnv = executionEnvClass.getMethod("getExecutionEnvironment").invoke(null);
+        Class<?> savepointClass = Class.forName("org.apache.flink.state.api.Savepoint", false, classLoader);
+        Method load = savepointClass.getMethod("load", executionEnvClass, String.class, StateBackend.class);
+        Object savepoint = load.invoke(null, executionEnv, path, new HashMapStateBackend());
+        Object metadata = ReflectUtil.getFieldValue(savepoint, "metadata");
+        return (List<OperatorState>) ReflectUtil.invoke(metadata, "getExistingOperators");
     }
 
     private static Map<String, CheckPointReadTable> readState(

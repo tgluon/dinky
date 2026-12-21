@@ -30,6 +30,11 @@
 
     <name>Dinky : Metadata : Paimon</name>
 
+    <properties>
+        <paimon.bundle.version>0.9.0</paimon.bundle.version>
+        <paimon.s3.version>0.8.1</paimon.s3.version>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.dinky</groupId>
@@ -39,14 +44,14 @@
         <dependency>
             <groupId>org.apache.paimon</groupId>
             <artifactId>paimon-bundle</artifactId>
-            <version>0.9.0</version>
+            <version>${paimon.bundle.version}</version>
             <scope>${scope.runtime}</scope>
         </dependency>
         <!-- https://mvnrepository.com/artifact/org.apache.paimon/paimon-s3 -->
         <dependency>
             <groupId>org.apache.paimon</groupId>
             <artifactId>paimon-s3</artifactId>
-            <version>0.8.1</version>
+            <version>${paimon.s3.version}</version>
             <scope>${scope.runtime}</scope>
         </dependency>
 
@@ -84,4 +89,14 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <profiles>
+        <profile>
+            <id>flink-2.2</id>
+            <properties>
+                <paimon.bundle.version>2.1.1</paimon.bundle.version>
+                <paimon.s3.version>2.1.1</paimon.s3.version>
+            </properties>
+        </profile>
+    </profiles>
 </project>

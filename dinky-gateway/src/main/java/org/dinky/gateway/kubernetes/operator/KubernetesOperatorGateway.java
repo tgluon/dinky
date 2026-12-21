@@ -35,14 +35,16 @@ import org.dinky.gateway.result.TestResult;
 
 import org.apache.commons.collections.MapUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.flink.configuration.ConfigOption;
+import org.apache.flink.configuration.Configuration;
 import org.apache.flink.configuration.CoreOptions;
 import org.apache.flink.configuration.DeploymentOptionsInternal;
 import org.apache.flink.configuration.HighAvailabilityOptions;
 import org.apache.flink.configuration.JobManagerOptions;
 import org.apache.flink.configuration.TaskManagerOptions;
 import org.apache.flink.kubernetes.configuration.KubernetesConfigOptions;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,7 +147,7 @@ public abstract class KubernetesOperatorGateway extends KubernetesGateway {
         // config.getFlinkConfig().getSavePoint() always is null
         // flinkDeployment spec.flinkConfiguration => subJob flinkConfig > kubernetes Config
         // note: flink operator can't read job some config. ex: savepoint & kubernetes.operator config
-        String savePointPath = configuration.get(SavepointConfigOptions.SAVEPOINT_PATH);
+        String savePointPath = getSavepointPath(configuration);
         logger.info("savePointPath: {}", savePointPath);
 
         // flink operator upgradeMode specifies savepointPath recovery and needs to be matched
@@ -168,6 +170,26 @@ public abstract class KubernetesOperatorGateway extends KubernetesGateway {
         }
 
         flinkDeploymentSpec.setJob(jobSpecBuilder.build());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String getSavepointPath(Configuration configuration) {
+        String[] optionClasses = {
+            "org.apache.flink.configuration.StateRecoveryOptions",
+            "org.apache.flink.runtime.jobgraph.SavepointConfigOptions"
+        };
+        for (String className : optionClasses) {
+            try {
+                Field field = Class.forName(className).getField("SAVEPOINT_PATH");
+                Object option = field.get(null);
+                if (option instanceof ConfigOption) {
+                    return configuration.get((ConfigOption<String>) option);
+                }
+            } catch (Throwable ignored) {
+                // Try the next location.
+            }
+        }
+        return null;
     }
 
     private void initResource() {

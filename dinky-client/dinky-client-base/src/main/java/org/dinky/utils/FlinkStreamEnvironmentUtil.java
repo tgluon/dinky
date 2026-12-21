@@ -25,7 +25,6 @@ import org.dinky.executor.CustomTableEnvironment;
 
 import org.apache.flink.api.common.Plan;
 import org.apache.flink.api.dag.Pipeline;
-import org.apache.flink.client.PlanTranslator;
 import org.apache.flink.configuration.Configuration;
 import org.apache.flink.configuration.DeploymentOptions;
 import org.apache.flink.core.execution.JobClient;
@@ -121,9 +120,18 @@ public enum FlinkStreamEnvironmentUtil {
         if (pipeline instanceof StreamGraph) {
             return ((StreamGraph) pipeline).getStreamingPlanAsJSON();
         } else if (pipeline instanceof Plan) {
-            ;
-            PlanTranslator planTranslator = new PlanTranslator();
-            return planTranslator.translateToJSONExecutionPlan(pipeline);
+            try {
+                Object planTranslator = createPlanTranslator();
+                return (String) planTranslator
+                        .getClass()
+                        .getMethod("translateToJSONExecutionPlan", Pipeline.class)
+                        .invoke(planTranslator, pipeline);
+            } catch (ReflectiveOperationException e) {
+                throw new UnsupportedOperationException(
+                        "Legacy Plan pipeline is not supported by this Flink version: "
+                                + pipeline.getClass().getName(),
+                        e);
+            }
         } else {
             throw new IllegalArgumentException("Unknown pipeline type: " + pipeline);
         }
@@ -133,12 +141,26 @@ public enum FlinkStreamEnvironmentUtil {
         if (pipeline instanceof StreamGraph) {
             return ((StreamGraph) pipeline).getJobGraph();
         } else if (pipeline instanceof Plan) {
-            ;
             Plan plan = ((Plan) pipeline);
-            PlanTranslator planTranslator = new PlanTranslator();
-            return planTranslator.translateToJobGraph(pipeline, configuration, plan.getDefaultParallelism());
+            try {
+                Object planTranslator = createPlanTranslator();
+                return (JobGraph) planTranslator
+                        .getClass()
+                        .getMethod("translateToJobGraph", Pipeline.class, Configuration.class, int.class)
+                        .invoke(planTranslator, pipeline, configuration, plan.getDefaultParallelism());
+            } catch (ReflectiveOperationException e) {
+                throw new UnsupportedOperationException(
+                        "Legacy Plan pipeline is not supported by this Flink version: "
+                                + pipeline.getClass().getName(),
+                        e);
+            }
         } else {
             throw new IllegalArgumentException("Unknown pipeline type: " + pipeline);
         }
+    }
+
+    private static Object createPlanTranslator() throws ReflectiveOperationException {
+        Class<?> planTranslatorClass = Class.forName("org.apache.flink.client.PlanTranslator");
+        return planTranslatorClass.getDeclaredConstructor().newInstance();
     }
 }

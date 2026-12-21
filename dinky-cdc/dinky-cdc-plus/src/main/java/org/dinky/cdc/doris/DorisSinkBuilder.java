@@ -25,11 +25,7 @@ import org.dinky.cdc.SinkBuilder;
 import org.dinky.data.model.FlinkCDCConfig;
 import org.dinky.data.model.Table;
 
-import org.apache.doris.flink.cfg.DorisExecutionOptions;
-import org.apache.doris.flink.cfg.DorisOptions;
-import org.apache.doris.flink.cfg.DorisReadOptions;
-import org.apache.doris.flink.sink.DorisSink;
-import org.apache.doris.flink.sink.writer.serializer.RowDataSerializer;
+import org.apache.flink.api.connector.sink2.Sink;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.table.data.RowData;
 import org.apache.flink.table.types.DataType;
@@ -82,116 +78,159 @@ public class DorisSinkBuilder extends AbstractSinkBuilder implements Serializabl
         final DataType[] columnTypes = dataTypeList.toArray(new DataType[0]);
 
         // Create DorisReadOptions for DorisSink.
-        final DorisReadOptions.Builder readOptionBuilder = DorisReadOptions.builder();
+        Object readOptionBuilder = DorisConnectorHelper.builder("cfg.DorisReadOptions");
         if (sink.containsKey(DorisSinkOptions.DORIS_DESERIALIZE_ARROW_ASYNC.key())) {
-            readOptionBuilder.setDeserializeArrowAsync(
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setDeserializeArrowAsync",
                     Boolean.valueOf(sink.get(DorisSinkOptions.DORIS_DESERIALIZE_ARROW_ASYNC.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_DESERIALIZE_QUEUE_SIZE.key())) {
-            readOptionBuilder.setDeserializeQueueSize(
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setDeserializeQueueSize",
                     Integer.valueOf(sink.get(DorisSinkOptions.DORIS_DESERIALIZE_QUEUE_SIZE.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_EXEC_MEM_LIMIT.key())) {
-            readOptionBuilder.setExecMemLimit(Long.valueOf(sink.get(DorisSinkOptions.DORIS_EXEC_MEM_LIMIT.key())));
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setExecMemLimit",
+                    Long.valueOf(sink.get(DorisSinkOptions.DORIS_EXEC_MEM_LIMIT.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_FILTER_QUERY.key())) {
-            readOptionBuilder.setFilterQuery(String.valueOf(sink.get(DorisSinkOptions.DORIS_FILTER_QUERY.key())));
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setFilterQuery",
+                    String.valueOf(sink.get(DorisSinkOptions.DORIS_FILTER_QUERY.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_READ_FIELD.key())) {
-            readOptionBuilder.setReadFields(sink.get(DorisSinkOptions.DORIS_READ_FIELD.key()));
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder, "setReadFields", sink.get(DorisSinkOptions.DORIS_READ_FIELD.key()));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_BATCH_SIZE.key())) {
-            readOptionBuilder.setRequestBatchSize(Integer.valueOf(sink.get(DorisSinkOptions.DORIS_BATCH_SIZE.key())));
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setRequestBatchSize",
+                    Integer.valueOf(sink.get(DorisSinkOptions.DORIS_BATCH_SIZE.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_REQUEST_CONNECT_TIMEOUT_MS.key())) {
-            readOptionBuilder.setRequestConnectTimeoutMs(
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setRequestConnectTimeoutMs",
                     Integer.valueOf(sink.get(DorisSinkOptions.DORIS_REQUEST_CONNECT_TIMEOUT_MS.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_REQUEST_QUERY_TIMEOUT_S.key())) {
-            readOptionBuilder.setRequestQueryTimeoutS(
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setRequestQueryTimeoutS",
                     Integer.valueOf(sink.get(DorisSinkOptions.DORIS_REQUEST_QUERY_TIMEOUT_S.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_REQUEST_READ_TIMEOUT_MS.key())) {
-            readOptionBuilder.setRequestReadTimeoutMs(
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setRequestReadTimeoutMs",
                     Integer.valueOf(sink.get(DorisSinkOptions.DORIS_REQUEST_READ_TIMEOUT_MS.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_REQUEST_RETRIES.key())) {
-            readOptionBuilder.setRequestRetries(
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setRequestRetries",
                     Integer.valueOf(sink.get(DorisSinkOptions.DORIS_REQUEST_RETRIES.key())));
         }
 
         if (sink.containsKey(DorisSinkOptions.DORIS_REQUEST_TABLET_SIZE.key())) {
-            readOptionBuilder.setRequestTabletSize(
+            readOptionBuilder = DorisConnectorHelper.invoke(
+                    readOptionBuilder,
+                    "setRequestTabletSize",
                     Integer.valueOf(sink.get(DorisSinkOptions.DORIS_REQUEST_TABLET_SIZE.key())));
         }
+        Object readOptions = DorisConnectorHelper.invoke(readOptionBuilder, "build");
 
         // Create DorisOptions for DorisSink.
-        DorisOptions.Builder dorisBuilder = DorisOptions.builder();
-        dorisBuilder
-                .setFenodes(config.getSink().get(DorisSinkOptions.FENODES.key()))
-                .setTableIdentifier(getSinkSchemaName(table) + "." + getSinkTableName(table))
-                .setUsername(config.getSink().get(DorisSinkOptions.USERNAME.key()))
-                .setPassword(config.getSink().get(DorisSinkOptions.PASSWORD.key()))
-                .build();
+        Object dorisBuilder = DorisConnectorHelper.builder("cfg.DorisOptions");
+        dorisBuilder = DorisConnectorHelper.invoke(
+                dorisBuilder, "setFenodes", config.getSink().get(DorisSinkOptions.FENODES.key()));
+        dorisBuilder = DorisConnectorHelper.invoke(
+                dorisBuilder,
+                "setTableIdentifier",
+                getSinkSchemaName(table) + "." + getSinkTableName(table));
+        dorisBuilder = DorisConnectorHelper.invoke(
+                dorisBuilder, "setUsername", config.getSink().get(DorisSinkOptions.USERNAME.key()));
+        dorisBuilder = DorisConnectorHelper.invoke(
+                dorisBuilder, "setPassword", config.getSink().get(DorisSinkOptions.PASSWORD.key()));
+        Object dorisOptions = DorisConnectorHelper.invoke(dorisBuilder, "build");
 
         // Create DorisExecutionOptions for DorisSink.
-        DorisExecutionOptions.Builder executionBuilder = DorisExecutionOptions.builder();
+        Object executionBuilder = DorisConnectorHelper.builder("cfg.DorisExecutionOptions");
         if (sink.containsKey(DorisSinkOptions.SINK_BUFFER_COUNT.key())) {
-            executionBuilder.setBufferCount(Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_COUNT.key())));
+            executionBuilder = DorisConnectorHelper.invoke(
+                    executionBuilder,
+                    "setBufferCount",
+                    Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_COUNT.key())));
         }
         if (sink.containsKey(DorisSinkOptions.SINK_BUFFER_SIZE.key())) {
-            executionBuilder.setBufferSize(Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_SIZE.key())));
+            executionBuilder = DorisConnectorHelper.invoke(
+                    executionBuilder,
+                    "setBufferSize",
+                    Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_SIZE.key())));
         }
         if (sink.containsKey(DorisSinkOptions.SINK_ENABLE_DELETE.key())) {
-            executionBuilder.setDeletable(Boolean.valueOf(sink.get(DorisSinkOptions.SINK_ENABLE_DELETE.key())));
+            executionBuilder = DorisConnectorHelper.invoke(
+                    executionBuilder,
+                    "setDeletable",
+                    Boolean.valueOf(sink.get(DorisSinkOptions.SINK_ENABLE_DELETE.key())));
         } else {
-            executionBuilder.setDeletable(true);
+            executionBuilder = DorisConnectorHelper.invoke(executionBuilder, "setDeletable", true);
         }
 
         if (sink.containsKey(DorisSinkOptions.SINK_LABEL_PREFIX.key())) {
-            executionBuilder.setLabelPrefix(String.format(
-                    "%s-%s_%s",
-                    sink.get(DorisSinkOptions.SINK_LABEL_PREFIX.key()),
-                    getSinkSchemaName(table),
-                    getSinkTableName(table)));
+            executionBuilder = DorisConnectorHelper.invoke(
+                    executionBuilder,
+                    "setLabelPrefix",
+                    String.format(
+                            "%s-%s_%s",
+                            sink.get(DorisSinkOptions.SINK_LABEL_PREFIX.key()),
+                            getSinkSchemaName(table),
+                            getSinkTableName(table)));
         } else {
-            executionBuilder.setLabelPrefix(String.format(
-                    "dinky-%s_%s%s", getSinkSchemaName(table), getSinkTableName(table), UUID.randomUUID()));
+            executionBuilder = DorisConnectorHelper.invoke(
+                    executionBuilder,
+                    "setLabelPrefix",
+                    String.format(
+                            "dinky-%s_%s%s",
+                            getSinkSchemaName(table), getSinkTableName(table), UUID.randomUUID()));
         }
 
         if (sink.containsKey(DorisSinkOptions.SINK_MAX_RETRIES.key())) {
-            executionBuilder.setMaxRetries(Integer.valueOf(sink.get(DorisSinkOptions.SINK_MAX_RETRIES.key())));
+            executionBuilder = DorisConnectorHelper.invoke(
+                    executionBuilder,
+                    "setMaxRetries",
+                    Integer.valueOf(sink.get(DorisSinkOptions.SINK_MAX_RETRIES.key())));
         }
 
         Properties properties = getProperties();
         // Doris 1.1 need to this para to support delete
         properties.setProperty("columns", String.join(",", columnNameList) + ",__DORIS_DELETE_SIGN__");
 
-        executionBuilder.setStreamLoadProp(properties);
+        executionBuilder = DorisConnectorHelper.invoke(executionBuilder, "setStreamLoadProp", properties);
+        Object executionOptions = DorisConnectorHelper.invoke(executionBuilder, "build");
 
         // Create DorisSink.
-        DorisSink.Builder<RowData> builder = DorisSink.builder();
-        builder.setDorisReadOptions(readOptionBuilder.build())
-                .setDorisExecutionOptions(executionBuilder.build())
-                .setSerializer(RowDataSerializer.builder()
-                        .setFieldNames(columnNames)
-                        .setType("json")
-                        .enableDelete(true)
-                        .setFieldType(columnTypes)
-                        .build())
-                .setDorisOptions(dorisBuilder.build());
+        Object serializer = DorisConnectorHelper.buildRowDataSerializer(columnNames, columnTypes);
+        Object dorisSink =
+                DorisConnectorHelper.buildDorisSink(dorisOptions, readOptions, executionOptions, serializer);
 
         rowDataDataStream
-                .sinkTo(builder.build())
+                .sinkTo((Sink<RowData>) dorisSink)
                 .name(String.format("Doris Sink(table=[%s.%s])", getSinkSchemaName(table), getSinkTableName(table)));
     }
 

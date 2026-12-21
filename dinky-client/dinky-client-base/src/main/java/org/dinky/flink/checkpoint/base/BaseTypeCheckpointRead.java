@@ -27,6 +27,7 @@ import org.apache.flink.api.common.typeinfo.BasicTypeInfo;
 import org.apache.flink.api.common.typeutils.TypeSerializer;
 import org.apache.flink.runtime.state.PartitionableListState;
 
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,7 +60,7 @@ public class BaseTypeCheckpointRead extends BaseCheckpointRead {
         Map<Class<?>, BasicTypeInfo<?>> types = (Map<Class<?>, BasicTypeInfo<?>>)
                 ReflectUtil.getStaticFieldValue(ReflectUtil.getField(BasicTypeInfo.class, "TYPES"));
         for (Map.Entry<Class<?>, BasicTypeInfo<?>> entry : types.entrySet()) {
-            TypeSerializer<?> serializer = entry.getValue().createSerializer(EXECUTION_CONFIG);
+            TypeSerializer<?> serializer = createSerializer(entry.getValue());
             boolean equals = getArrayListSerializer(partitionableListState)
                     .getElementSerializer()
                     .getClass()
@@ -69,6 +70,23 @@ public class BaseTypeCheckpointRead extends BaseCheckpointRead {
             }
         }
         return null;
+    }
+
+    private static TypeSerializer<?> createSerializer(BasicTypeInfo<?> typeInfo) {
+        try {
+            Class<?> serializerConfigClass = Class.forName("org.apache.flink.api.common.serialization.SerializerConfig");
+            Object serializerConfig =
+                    EXECUTION_CONFIG.getClass().getMethod("getSerializerConfig").invoke(EXECUTION_CONFIG);
+            Method createSerializer = typeInfo.getClass().getMethod("createSerializer", serializerConfigClass);
+            return (TypeSerializer<?>) createSerializer.invoke(typeInfo, serializerConfig);
+        } catch (ReflectiveOperationException e) {
+            try {
+                Method createSerializer = typeInfo.getClass().getMethod("createSerializer", ExecutionConfig.class);
+                return (TypeSerializer<?>) createSerializer.invoke(typeInfo, EXECUTION_CONFIG);
+            } catch (ReflectiveOperationException ex) {
+                throw new RuntimeException("Failed to create serializer for " + typeInfo, ex);
+            }
+        }
     }
 
     @Override

@@ -29,11 +29,13 @@ import org.dinky.data.model.Table;
 import org.dinky.executor.CustomTableEnvironment;
 
 import org.apache.flink.api.common.serialization.SimpleStringSchema;
+import org.apache.flink.connector.base.DeliveryGuarantee;
+import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchema;
+import org.apache.flink.connector.kafka.sink.KafkaSink;
 import org.apache.flink.streaming.api.datastream.DataStreamSource;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 import org.apache.flink.streaming.api.functions.ProcessFunction;
-import org.apache.flink.streaming.connectors.kafka.FlinkKafkaProducer;
 import org.apache.flink.table.types.logical.LogicalType;
 import org.apache.flink.util.Collector;
 
@@ -194,8 +196,22 @@ public class KafkaSinkJsonBuilder extends AbstractSinkBuilder implements Seriali
                         }
                     }
 
-                    stringOperator.addSink(
-                            new FlinkKafkaProducer<String>(topic, new SimpleStringSchema(), getProperties()));
+                    KafkaSink<String> kafkaSink = KafkaSink.<String>builder()
+                            .setBootstrapServers(config.getSink().get("brokers"))
+                            .setRecordSerializer(KafkaRecordSerializationSchema.builder()
+                                    .setTopic(topic)
+                                    .setValueSerializationSchema(new SimpleStringSchema())
+                                    .build())
+                            .setTransactionalIdPrefix(config.getSink().get("transactional.id.prefix") == null
+                                    ? ""
+                                    : config.getSink().get("transactional.id.prefix"))
+                            .setDeliveryGuarantee(DeliveryGuarantee.valueOf(
+                                    config.getSink().get("delivery.guarantee") == null
+                                            ? "NONE"
+                                            : config.getSink().get("delivery.guarantee")))
+                            .setKafkaProducerConfig(getProperties())
+                            .build();
+                    stringOperator.sinkTo(kafkaSink);
                 }
             }
         } catch (Exception ex) {

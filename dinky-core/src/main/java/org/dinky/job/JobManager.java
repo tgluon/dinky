@@ -56,6 +56,7 @@ import org.dinky.trans.Operations;
 import org.dinky.trans.parse.AddFileSqlParseStrategy;
 import org.dinky.trans.parse.AddJarSqlParseStrategy;
 import org.dinky.utils.DinkyClassLoaderUtil;
+import org.dinky.utils.JsonUtils;
 import org.dinky.utils.LogUtil;
 import org.dinky.utils.SqlUtil;
 import org.dinky.utils.URLUtils;
@@ -63,8 +64,7 @@ import org.dinky.utils.URLUtils;
 import org.apache.flink.configuration.CoreOptions;
 import org.apache.flink.configuration.DeploymentOptions;
 import org.apache.flink.configuration.PipelineOptions;
-import org.apache.flink.runtime.jobgraph.SavepointConfigOptions;
-import org.apache.flink.streaming.api.environment.ExecutionCheckpointingOptions;
+import org.apache.flink.runtime.rest.messages.JobPlanInfo;
 import org.apache.flink.table.api.TableResult;
 import org.apache.flink.yarn.configuration.YarnConfigOptions;
 
@@ -381,7 +381,19 @@ public class JobManager {
     }
 
     public String getJobPlanJson(String statement) {
-        return Explainer.build(this).getJobPlanInfo(statement).getJsonPlan();
+        JobPlanInfo jobPlanInfo = Explainer.build(this).getJobPlanInfo(statement);
+        try {
+            return (String) JobPlanInfo.class.getMethod("getJsonPlan").invoke(jobPlanInfo);
+        } catch (NoSuchMethodException e) {
+            try {
+                Object plan = JobPlanInfo.class.getMethod("getPlan").invoke(jobPlanInfo);
+                return JsonUtils.toJsonString(plan);
+            } catch (ReflectiveOperationException ex) {
+                throw new RuntimeException(ex);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     public boolean cancelNormal(String jobId) {
@@ -428,13 +440,13 @@ public class JobManager {
         }
         if (Asserts.isNotNull(config.getCheckpoint())) {
             sb.append("set "
-                    + ExecutionCheckpointingOptions.CHECKPOINTING_INTERVAL.key()
+                    + "execution.checkpointing.interval"
                     + " = "
                     + config.getCheckpoint()
                     + ";\r\n");
         }
         if (Asserts.isNotNullString(config.getSavePointPath())) {
-            sb.append("set " + SavepointConfigOptions.SAVEPOINT_PATH + " = " + config.getSavePointPath() + ";\r\n");
+            sb.append("set execution.savepoint.path = " + config.getSavePointPath() + ";\r\n");
         }
         if (Asserts.isNotNull(config.getGatewayConfig())
                 && Asserts.isNotNull(config.getGatewayConfig().getFlinkConfig().getConfiguration())) {

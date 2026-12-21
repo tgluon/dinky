@@ -58,7 +58,11 @@ public class FlinkJarUtil {
             Configuration configuration =
                     Configuration.fromMap(jobManager.getExecutorConfig().getConfig());
             JobGraph jobGraph = FlinkStreamEnvironmentUtil.getJobGraph(pipeline, configuration);
-            return JsonUtils.parseObject(JsonPlanGenerator.generatePlan(jobGraph));
+            Object plan = JsonPlanGenerator.generatePlan(jobGraph);
+            if (plan instanceof String) {
+                return JsonUtils.parseObject((String) plan);
+            }
+            return JsonUtils.parseObject(JsonUtils.toJsonString(plan));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

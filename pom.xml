@@ -455,6 +455,11 @@
             </dependency>
             <dependency>
                 <groupId>org.dinky</groupId>
+                <artifactId>dinky-client-2.2</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
                 <artifactId>dinky-catalog-mysql-1.14</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -486,6 +491,11 @@
             <dependency>
                 <groupId>org.dinky</groupId>
                 <artifactId>dinky-catalog-mysql-1.20</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
+                <artifactId>dinky-catalog-mysql-2.2</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
@@ -522,6 +532,11 @@
             <dependency>
                 <groupId>org.dinky</groupId>
                 <artifactId>dinky-catalog-postgres-1.20</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
+                <artifactId>dinky-catalog-postgres-2.2</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
@@ -698,6 +713,11 @@
             </dependency>
             <dependency>
                 <groupId>org.dinky</groupId>
+                <artifactId>dinky-flink-2.2</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dinky</groupId>
                 <artifactId>dinky-cdc-core</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -782,6 +802,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-clean-plugin</artifactId>
                     <version>${maven-clean-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-assembly-plugin</artifactId>
+                    <version>${maven-assembly-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -1152,6 +1177,14 @@
             <id>flink-1.20</id>
             <properties>
                 <dinky.flink.version>1.20</dinky.flink.version>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>flink-2.2</id>
+            <properties>
+                <dinky.flink.version>2.2</dinky.flink.version>
+                <flink.version>2.2.2</flink.version>
             </properties>
         </profile>
 

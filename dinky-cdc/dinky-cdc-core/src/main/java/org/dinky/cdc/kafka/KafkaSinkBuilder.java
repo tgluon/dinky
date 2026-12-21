@@ -124,7 +124,7 @@ public class KafkaSinkBuilder extends AbstractSinkBuilder implements Serializabl
                         config.getSink().get("transactional.id.prefix") == null
                                 ? ""
                                 : config.getSink().get("transactional.id.prefix"))
-                .setDeliverGuarantee(DeliveryGuarantee.valueOf(
+                .setDeliveryGuarantee(DeliveryGuarantee.valueOf(
                         config.getSink().get("delivery.guarantee") == null
                                 ? "NONE"
                                 : config.getSink().get("delivery.guarantee")));
@@ -192,7 +192,7 @@ public class KafkaSinkBuilder extends AbstractSinkBuilder implements Serializabl
                                     config.getSink().get("transactional.id.prefix") == null
                                             ? ""
                                             : config.getSink().get("transactional.id.prefix"))
-                            .setDeliverGuarantee(DeliveryGuarantee.valueOf(
+                            .setDeliveryGuarantee(DeliveryGuarantee.valueOf(
                                     config.getSink().get("delivery.guarantee") == null
                                             ? "NONE"
                                             : config.getSink().get("delivery.guarantee")));

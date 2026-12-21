@@ -27,11 +27,7 @@ import org.dinky.data.model.Schema;
 import org.dinky.data.model.Table;
 import org.dinky.executor.CustomTableEnvironment;
 
-import org.apache.doris.flink.cfg.DorisExecutionOptions;
-import org.apache.doris.flink.cfg.DorisOptions;
-import org.apache.doris.flink.cfg.DorisReadOptions;
-import org.apache.doris.flink.sink.DorisSink;
-import org.apache.doris.flink.sink.writer.serializer.JsonDebeziumSchemaSerializer;
+import org.apache.flink.api.connector.sink2.Sink;
 import org.apache.flink.streaming.api.datastream.DataStreamSource;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
@@ -123,67 +119,93 @@ public class DorisSchemaEvolutionSinkBuilder extends AbstractSinkBuilder impleme
         logger.info("Build shunt successful...");
 
         tagMap.forEach((table, v) -> {
-            DorisOptions dorisOptions = DorisOptions.builder()
-                    .setFenodes(config.getSink().get(DorisSinkOptions.FENODES.key()))
-                    .setTableIdentifier(getSinkSchemaName(table) + "." + getSinkTableName(table))
-                    .setUsername(config.getSink().get(DorisSinkOptions.USERNAME.key()))
-                    .setPassword(config.getSink().get(DorisSinkOptions.PASSWORD.key()))
-                    .build();
+            Object dorisOptionsBuilder = DorisConnectorHelper.builder("cfg.DorisOptions");
+            dorisOptionsBuilder = DorisConnectorHelper.invoke(
+                    dorisOptionsBuilder, "setFenodes", config.getSink().get(DorisSinkOptions.FENODES.key()));
+            dorisOptionsBuilder = DorisConnectorHelper.invoke(
+                    dorisOptionsBuilder,
+                    "setTableIdentifier",
+                    getSinkSchemaName(table) + "." + getSinkTableName(table));
+            dorisOptionsBuilder = DorisConnectorHelper.invoke(
+                    dorisOptionsBuilder, "setUsername", config.getSink().get(DorisSinkOptions.USERNAME.key()));
+            dorisOptionsBuilder = DorisConnectorHelper.invoke(
+                    dorisOptionsBuilder, "setPassword", config.getSink().get(DorisSinkOptions.PASSWORD.key()));
+            Object dorisOptions = DorisConnectorHelper.invoke(dorisOptionsBuilder, "build");
 
-            DorisExecutionOptions.Builder executionBuilder = DorisExecutionOptions.builder();
+            Object executionBuilder = DorisConnectorHelper.builder("cfg.DorisExecutionOptions");
 
             if (sink.containsKey(DorisSinkOptions.SINK_BUFFER_COUNT.key())) {
-                executionBuilder.setBufferCount(Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_COUNT.key())));
+                executionBuilder = DorisConnectorHelper.invoke(
+                        executionBuilder,
+                        "setBufferCount",
+                        Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_COUNT.key())));
             }
 
             if (sink.containsKey(DorisSinkOptions.SINK_BUFFER_SIZE.key())) {
-                executionBuilder.setBufferSize(Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_SIZE.key())));
+                executionBuilder = DorisConnectorHelper.invoke(
+                        executionBuilder,
+                        "setBufferSize",
+                        Integer.parseInt(sink.get(DorisSinkOptions.SINK_BUFFER_SIZE.key())));
             }
 
             if (sink.containsKey(DorisSinkOptions.SINK_ENABLE_DELETE.key())) {
-                executionBuilder.setDeletable(Boolean.valueOf(sink.get(DorisSinkOptions.SINK_ENABLE_DELETE.key())));
+                executionBuilder = DorisConnectorHelper.invoke(
+                        executionBuilder,
+                        "setDeletable",
+                        Boolean.valueOf(sink.get(DorisSinkOptions.SINK_ENABLE_DELETE.key())));
             } else {
-                executionBuilder.setDeletable(true);
+                executionBuilder = DorisConnectorHelper.invoke(executionBuilder, "setDeletable", true);
             }
 
             if (sink.containsKey(DorisSinkOptions.SINK_LABEL_PREFIX.key())) {
-                executionBuilder.setLabelPrefix(String.format(
-                        "%s-%s_%s",
-                        sink.get(DorisSinkOptions.SINK_LABEL_PREFIX.key()),
-                        getSinkSchemaName(table),
-                        getSinkTableName(table)));
+                executionBuilder = DorisConnectorHelper.invoke(
+                        executionBuilder,
+                        "setLabelPrefix",
+                        String.format(
+                                "%s-%s_%s",
+                                sink.get(DorisSinkOptions.SINK_LABEL_PREFIX.key()),
+                                getSinkSchemaName(table),
+                                getSinkTableName(table)));
             } else {
                 // flink-cdc-pipeline-connector-doris 3.0.0 以上版本内部已经拼接了 SchemaName + SinkTableName，并且约定 TableLabel
                 // 正则表达式如下 --> regex: ^[-_A-Za-z0-9]{1,128}$
-                executionBuilder.setLabelPrefix("dinky");
+                executionBuilder = DorisConnectorHelper.invoke(executionBuilder, "setLabelPrefix", "dinky");
             }
 
             if (sink.containsKey(DorisSinkOptions.SINK_MAX_RETRIES.key())) {
-                executionBuilder.setMaxRetries(Integer.valueOf(sink.get(DorisSinkOptions.SINK_MAX_RETRIES.key())));
+                executionBuilder = DorisConnectorHelper.invoke(
+                        executionBuilder,
+                        "setMaxRetries",
+                        Integer.valueOf(sink.get(DorisSinkOptions.SINK_MAX_RETRIES.key())));
             }
 
-            executionBuilder.setStreamLoadProp(properties).setDeletable(true);
+            executionBuilder = DorisConnectorHelper.invoke(executionBuilder, "setStreamLoadProp", properties);
+            executionBuilder = DorisConnectorHelper.invoke(executionBuilder, "setDeletable", true);
+            Object executionOptions = DorisConnectorHelper.invoke(executionBuilder, "build");
 
-            JsonDebeziumSchemaSerializer.Builder jsonDebeziumSchemaSerializerBuilder =
-                    JsonDebeziumSchemaSerializer.builder();
+            Object jsonDebeziumSchemaSerializerBuilder =
+                    DorisConnectorHelper.builder("sink.writer.serializer.JsonDebeziumSchemaSerializer");
 
             // use new schema change
             if (sink.containsKey(DorisSinkOptions.SINK_USE_NEW_SCHEMA_CHANGE.key())) {
-                jsonDebeziumSchemaSerializerBuilder.setNewSchemaChange(
+                jsonDebeziumSchemaSerializerBuilder = DorisConnectorHelper.invoke(
+                        jsonDebeziumSchemaSerializerBuilder,
+                        "setNewSchemaChange",
                         Boolean.valueOf(sink.get(DorisSinkOptions.SINK_USE_NEW_SCHEMA_CHANGE.key())));
             }
+            jsonDebeziumSchemaSerializerBuilder = DorisConnectorHelper.invoke(
+                    jsonDebeziumSchemaSerializerBuilder, "setDorisOptions", dorisOptions);
+            Object serializer =
+                    DorisConnectorHelper.invoke(jsonDebeziumSchemaSerializerBuilder, "build");
 
-            DorisSink.Builder<String> builder = DorisSink.builder();
-            builder.setDorisReadOptions(DorisReadOptions.builder().build())
-                    .setDorisExecutionOptions(executionBuilder.build())
-                    .setDorisOptions(dorisOptions)
-                    .setSerializer(jsonDebeziumSchemaSerializerBuilder
-                            .setDorisOptions(dorisOptions)
-                            .build());
+            Object dorisReadOptions =
+                    DorisConnectorHelper.invoke(DorisConnectorHelper.builder("cfg.DorisReadOptions"), "build");
+            Object dorisSink = DorisConnectorHelper.buildDorisSink(
+                    dorisOptions, dorisReadOptions, executionOptions, serializer);
 
             process.getSideOutput(v)
                     .rebalance()
-                    .sinkTo(builder.build())
+                    .sinkTo((Sink<String>) dorisSink)
                     .name(String.format(
                             "Doris Schema Evolution Sink(table=[%s.%s])",
                             getSinkSchemaName(table), getSinkTableName(table)));

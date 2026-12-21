@@ -147,7 +147,7 @@ public abstract class YarnGateway extends AbstractGateway {
 
         if (Asserts.isNotNullString(clusterConfig.getHadoopConfigPath())) {
             configuration.setString(
-                    ConfigConstants.PATH_HADOOP_CONFIG,
+                    "fs.hdfs.hadoopconf",
                     FileUtil.file(clusterConfig.getHadoopConfigPath()).getAbsolutePath());
         }
 

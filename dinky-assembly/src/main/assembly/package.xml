@@ -139,6 +139,15 @@
         </fileSet>
         <fileSet>
             <directory>${project.parent.basedir}/build/extends/</directory>
+            <outputDirectory>extends/flink2.2/dinky</outputDirectory>
+            <includes>
+                <include>dinky-catalog-mysql-2.2-${project.version}.jar</include>
+                <include>dinky-catalog-postgres-2.2-${project.version}.jar</include>
+                <include>dinky-client-2.2-${project.version}.jar</include>
+            </includes>
+        </fileSet>
+        <fileSet>
+            <directory>${project.parent.basedir}/build/extends/</directory>
             <outputDirectory>extends</outputDirectory>
             <includes>
                 <include>dinky-client-base-${project.version}.jar</include>
@@ -148,7 +157,7 @@
             <directory>${project.parent.basedir}/build/extends/</directory>
             <outputDirectory>jar</outputDirectory>
             <includes>
-                <include>%regex[dinky-app-1.\d+-${project.version}-jar-with-dependencies.jar]</include>
+                <include>%regex[dinky-app-(1|2).\d+-${project.version}-jar-with-dependencies.jar]</include>
             </includes>
         </fileSet>
         <fileSet>
